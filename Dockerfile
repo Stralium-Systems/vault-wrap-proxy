@@ -1,4 +1,4 @@
-FROM python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS dependencies
+FROM python:3.16.0a2-slim-trixie@sha256:62de2628c6fb67671f1c6753e2227b2d65f0eef87bb59f14e09257acd44390c6 AS dependencies
 
 # Install into a venv without retaining pip or its vendored libraries at runtime.
 RUN python -m venv --without-pip /opt/venv
@@ -12,7 +12,7 @@ RUN --mount=type=secret,id=build_ca \
     python -m pip --python /opt/venv/bin/python install \
     --no-cache-dir --require-hashes -r /tmp/requirements.txt
 
-FROM python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+FROM python:3.16.0a2-slim-trixie@sha256:62de2628c6fb67671f1c6753e2227b2d65f0eef87bb59f14e09257acd44390c6
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
