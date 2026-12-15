@@ -381,6 +381,7 @@
             color: #00ff88;
             font-family: monospace;
             font-size: 14px;
+            white-space: pre-wrap;
             word-break: break-all;
         }
         .site-footer {
@@ -500,7 +501,7 @@
             <input type="text" id="unwrap-token" placeholder="Paste the code here" data-i18n-placeholder="token_placeholder">
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                <button class="primary-btn" onclick="unwrapToken()">
+                <button id="unwrap-submit" class="primary-btn" onclick="unwrapToken()">
                     <span data-i18n="reveal_information">🔓 Reveal information</span>
                 </button>
                 <div class="mode-toggle">
@@ -537,8 +538,8 @@
     <footer class="site-footer">
         <div class="footer-brand"><span data-i18n="footer_by">A project by</span> <strong>Stralium Systems</strong></div>
         <div class="footer-links">
-            <a href="https://stralium-system.fr" target="_blank" rel="noopener noreferrer" title="Visit the Stralium Systems website" data-i18n-title="footer_website_title">
-                <span data-i18n="footer_website">Website</span> · <span class="footer-domain">stralium-system.fr</span> <span aria-hidden="true">↗</span>
+            <a href="https://stralium-systems.fr" target="_blank" rel="noopener noreferrer" title="Visit the Stralium Systems website" data-i18n-title="footer_website_title">
+                <span data-i18n="footer_website">Website</span> · <span class="footer-domain">stralium-systems.fr</span> <span aria-hidden="true">↗</span>
             </a>
             <a href="https://github.com/Stralium-Systems/vault-wrap-proxy" target="_blank" rel="noopener noreferrer" title="View the project on GitHub" data-i18n-title="footer_source_title">
                 <span data-i18n="footer_source">Source code on GitHub</span> <span aria-hidden="true">↗</span>
@@ -556,6 +557,7 @@
         let inputMode = 'kv';
         let unwrapDisplayMode = 'kv';
         let lastUnwrapData = null;
+        let unwrapInFlight = false;
 
         function t(key, values = {}) {
             if (!Object.prototype.hasOwnProperty.call(messages, key)) {
@@ -607,17 +609,21 @@
         function setInputMode(mode) {
             if (mode === 'json' && inputMode === 'kv') {
                 const data = getKvData();
-                if (Object.keys(data).length > 0) document.getElementById('json-input').value = JSON.stringify(data, null, 2);
+                document.getElementById('json-input').value = JSON.stringify(data, null, 2);
             } else if (mode === 'kv' && inputMode === 'json') {
                 const value = document.getElementById('json-input').value.trim();
-                if (value) {
-                    try {
-                        const data = JSON.parse(value);
-                        if (data && typeof data === 'object' && !Array.isArray(data)) setKvData(data);
-                    } catch {
-                        // Keep the original JSON so the user can correct it.
-                    }
+                let data;
+                try { data = value ? JSON.parse(value) : {}; }
+                catch { showError(document.getElementById('wrap-result'), t('invalid_json')); return; }
+                // Text fields cannot represent nested values, types or trimmed
+                // keys faithfully. Keep JSON mode rather than changing data.
+                if (!data || typeof data !== 'object' || Array.isArray(data)
+                    || Object.entries(data).some(([key, item]) => !key || key !== key.trim()
+                        || /[\r\n]/.test(key) || typeof item !== 'string' || /[\r\n]/.test(item))) {
+                    showError(document.getElementById('wrap-result'), t('json_fields_unavailable'));
+                    return;
                 }
+                setKvData(data);
             }
             inputMode = mode;
             document.getElementById('kv-mode').style.display = mode === 'kv' ? 'block' : 'none';
@@ -718,7 +724,7 @@
             let html = '<div class="revealed-data">';
             for (const [key, value] of Object.entries(data)) {
                 html += '<div class="revealed-item"><span class="revealed-key">' + escapeHtml(key)
-                    + '</span><span class="revealed-value">' + escapeHtml(value) + '</span></div>';
+                    + '</span><span class="revealed-value">' + escapeHtml(typeof value === 'string' ? value : JSON.stringify(value)) + '</span></div>';
             }
             return html + '</div>';
         }
@@ -779,9 +785,13 @@
         }
 
         async function unwrapToken() {
+            if (unwrapInFlight) return;
             const result = document.getElementById('unwrap-result');
             const token = document.getElementById('unwrap-token').value.trim();
             if (!token) { showError(result, t('paste_code')); return; }
+            const button = document.getElementById('unwrap-submit');
+            unwrapInFlight = true;
+            button.disabled = true;
             try {
                 const response = await fetch('/api/unwrap', {
                     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token})
@@ -795,6 +805,7 @@
                     showError(result, response.status === 400 ? t('invalid_code') : t('error_prefix') + apiError(payload, response.status));
                 }
             } catch { lastUnwrapData = null; showError(result, t('network_error')); }
+            finally { unwrapInFlight = false; button.disabled = false; }
         }
 
         async function lookupToken() {

@@ -8,3 +8,5 @@ black==26.10.1
 ruff==0.17.5
 mypy==2.4.1
 pip-audit==2.10.1
+# Security floor for pip-audit's transitive dependency; exact version is locked.
+filelock>=4.3.0

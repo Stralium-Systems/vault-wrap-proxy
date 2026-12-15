@@ -116,7 +116,7 @@ for (const [language, expected] of Object.entries({
       assert.ok(footer.textContent.includes('Stralium Systems'));
       assert.equal(footer.querySelector('[data-i18n="footer_website"]').textContent, catalog.footer_website);
       const links = [...footer.querySelectorAll('a')];
-      assert.deepEqual(links.map(link => link.href), ['https://stralium-system.fr/', 'https://github.com/Stralium-Systems/vault-wrap-proxy']);
+      assert.deepEqual(links.map(link => link.href), ['https://stralium-systems.fr/', 'https://github.com/Stralium-Systems/vault-wrap-proxy']);
       for (const link of links) {
         assert.equal(link.target, '_blank');
         assert.ok(link.relList.contains('noopener'));
@@ -179,5 +179,80 @@ test('configuration language mismatch fails safely', async () => {
   try {
     assert.equal(dom.window.document.getElementById('wrap-submit').disabled, true);
     assert.equal(dom.window.document.getElementById('wrap-result').classList.contains('hidden'), false);
+  } finally { dom.window.close(); }
+});
+
+for (const language of ['en', 'fr', 'es']) {
+  test(language + ': JSON that cannot round-trip through text fields stays unchanged', async () => {
+    const dom = await openUI(undefined, language);
+    try {
+      dom.window.setInputMode('json');
+      const input = dom.window.document.getElementById('json-input');
+      for (const original of [
+        '{"nested":{"password":"example-only"}}',
+        '{"list":[1,null,true]}',
+        '{"count":42,"enabled":false,"empty":null}',
+        '{"":"value"}',
+        '{" spaced key ":"value"}',
+        JSON.stringify({'line\nbreak': 'example-only'}),
+        JSON.stringify({certificate: 'line 1\r\nline 2'}),
+        '{"incomplete":',
+        '["not an object"]',
+        'null',
+      ]) {
+        input.value = original;
+        dom.window.setInputMode('kv');
+        assert.equal(dom.window.document.getElementById('json-mode').style.display, 'block');
+        assert.equal(input.value, original);
+        assert.equal(dom.window.document.getElementById('wrap-result').classList.contains('hidden'), false);
+      }
+      // Valid string fields still round-trip, including empty values.
+      input.value = '{"password":"example-only","empty":""}';
+      dom.window.setInputMode('kv');
+      assert.equal(dom.window.document.getElementById('kv-mode').style.display, 'block');
+      assert.equal(JSON.stringify(dom.window.getFieldsData()), input.value);
+      dom.window.setKvData({});
+      dom.window.setInputMode('json');
+      assert.equal(JSON.stringify(dom.window.getFieldsData()), '{}');
+    } finally { dom.window.close(); }
+  });
+
+  test(language + ': revealed structured values remain readable without executing markup', async () => {
+    const dom = await openUI(undefined, language);
+    try {
+      const data = {object: {nested: '<img src=x onerror="window.injected=1">'}, list: [1, null], empty: null, enabled: false, count: 42};
+      dom.window.renderUnwrapResult(data);
+      assert.deepEqual([...dom.window.document.querySelectorAll('.revealed-value')].map(e => e.textContent), Object.values(data).map(value => JSON.stringify(value)));
+      assert.equal(dom.window.document.querySelector('#unwrap-result img'), null);
+      assert.equal(dom.window.injected, undefined);
+    } finally { dom.window.close(); }
+  });
+}
+
+test('a double click sends only one unwrap and preserves the successful result', async () => {
+  const dom = await openUI();
+  try {
+    const {document} = dom.window;
+    document.getElementById('unwrap-token').value = 'synthetic-code';
+    let calls = 0;
+    let finish;
+    dom.window.fetch = async () => {
+      calls++;
+      if (calls > 1) return {ok: false, status: 400, json: async () => ({})};
+      return new Promise(resolve => { finish = resolve; });
+    };
+    const first = dom.window.unwrapToken();
+    assert.equal(document.getElementById('unwrap-submit').disabled, true);
+    const second = dom.window.unwrapToken();
+    finish({ok: true, json: async () => ({data: {password: 'example-only'}})});
+    await Promise.all([first, second]);
+    assert.equal(calls, 1);
+    assert.equal(document.getElementById('unwrap-submit').disabled, false);
+    assert.equal(document.querySelector('.revealed-value').textContent, 'example-only');
+    // A settled failure also releases the guard, without an automatic retry.
+    dom.window.fetch = async () => { calls++; throw new TypeError('synthetic timeout'); };
+    await dom.window.unwrapToken();
+    await dom.window.unwrapToken();
+    assert.equal(calls, 3);
   } finally { dom.window.close(); }
 });
