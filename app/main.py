@@ -141,7 +141,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Vault Wrap Proxy",
     description="One-time secret sharing using Vault",
-    version="1.0.0",
+    version="1.0.1",
     lifespan=lifespan,
 )
 app.add_middleware(

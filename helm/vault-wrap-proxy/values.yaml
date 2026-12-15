@@ -22,7 +22,7 @@ app:
 image:
   # Image à construire et pousser dans votre registry
   repository: vault-wrap-proxy
-  tag: "1.0.0"
+  tag: "1.0.1"
   # Digest de votre image publiée, prioritaire sur le tag si renseigné.
   digest: ""
   pullPolicy: IfNotPresent
