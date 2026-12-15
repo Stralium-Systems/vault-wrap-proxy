@@ -381,6 +381,7 @@
             color: #00ff88;
             font-family: monospace;
             font-size: 14px;
+            white-space: pre-wrap;
             word-break: break-all;
         }
         .site-footer {
@@ -617,7 +618,8 @@
                 // Text fields cannot represent nested values, types or trimmed
                 // keys faithfully. Keep JSON mode rather than changing data.
                 if (!data || typeof data !== 'object' || Array.isArray(data)
-                    || Object.entries(data).some(([key, item]) => !key || key !== key.trim() || typeof item !== 'string')) {
+                    || Object.entries(data).some(([key, item]) => !key || key !== key.trim()
+                        || /[\r\n]/.test(key) || typeof item !== 'string' || /[\r\n]/.test(item))) {
                     showError(document.getElementById('wrap-result'), t('json_fields_unavailable'));
                     return;
                 }

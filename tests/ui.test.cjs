@@ -194,6 +194,8 @@ for (const language of ['en', 'fr', 'es']) {
         '{"count":42,"enabled":false,"empty":null}',
         '{"":"value"}',
         '{" spaced key ":"value"}',
+        JSON.stringify({'line\nbreak': 'example-only'}),
+        JSON.stringify({certificate: 'line 1\r\nline 2'}),
         '{"incomplete":',
         '["not an object"]',
         'null',
