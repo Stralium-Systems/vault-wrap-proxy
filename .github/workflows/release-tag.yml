@@ -1,10 +1,14 @@
-name: Create release tag
+name: Publish release
 
 on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag, for example v1.0.0'
+        description: 'Release tag, for example v1.0.1'
         required: true
         type: string
       commit:
@@ -22,15 +26,21 @@ concurrency:
 
 jobs:
   tag:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_TAG: ${{ inputs.tag }}
-      TARGET_COMMIT: ${{ inputs.commit }}
+      TARGET_COMMIT: ${{ github.event.workflow_run.head_sha || inputs.commit }}
     steps:
-      - name: Validate the version and CI, then create the tag
+      # No checkout or execution of the triggering commit in this privileged job.
+      - name: Validate the version and CI, then publish the release
         shell: python
         run: |
           import base64
@@ -40,13 +50,14 @@ jobs:
           from urllib.error import HTTPError
           from urllib.request import Request, urlopen
 
-          tag = os.environ["RELEASE_TAG"]
           target = os.environ["TARGET_COMMIT"].lower()
+          automatic = os.environ["GITHUB_EVENT_NAME"] == "workflow_run"
+          tag = os.environ.get("RELEASE_TAG", "")
           repo = os.environ["GITHUB_REPOSITORY"]
-          if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
-              raise SystemExit("Use a release tag in the form vMAJOR.MINOR.PATCH")
           if not re.fullmatch(r"[0-9a-f]{40}", target):
               raise SystemExit("A full, immutable commit SHA is required")
+          if not automatic and not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+              raise SystemExit("Use a release tag in the form vMAJOR.MINOR.PATCH")
 
           def api(path, data=None):
               request = Request(
@@ -62,36 +73,88 @@ jobs:
               with urlopen(request, timeout=30) as response:
                   return json.load(response)
 
+          def optional(path):
+              try:
+                  return api(path)
+              except HTTPError as error:
+                  if error.code != 404:
+                      raise
+                  return None
+
+          def source(path):
+              return base64.b64decode(api(f"contents/{path}?ref={target}")["content"]).decode()
+
+          def summary(text):
+              print(text)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as output:
+                  output.write(text + "\n")
+
           comparison = api(f"compare/{target}...main")
           if comparison["status"] not in ("ahead", "identical"):
               raise SystemExit("The target commit must belong to main's history")
 
-          chart = api(f"contents/helm/vault-wrap-proxy/Chart.yaml?ref={target}")
-          content = base64.b64decode(chart["content"]).decode()
-          version = re.search(r'^appVersion:\s*[\"\']?([^\s\"\']+)', content, re.M)
-          if version is None or version.group(1) != tag[1:]:
+          chart = source("helm/vault-wrap-proxy/Chart.yaml")
+          match = re.search(r'^appVersion:\s*["\']?([^\s"\']+)', chart, re.M)
+          version = match.group(1) if match else ""
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+              raise SystemExit("A stable chart appVersion is required")
+          if automatic:
+              tag = f"v{version}"
+          elif tag != f"v{version}":
               raise SystemExit("The tag must match the chart's appVersion")
+          app = source("app/main.py")
+          match = re.search(r'^\s*version=["\']([^"\']+)', app, re.M)
+          if match is None or match.group(1) != version:
+              raise SystemExit("The application version must match the chart")
 
           runs = api(
               f"actions/workflows/test.yml/runs?head_sha={target}&event=push&per_page=1"
           )["workflow_runs"]
-          if not runs or runs[0]["status"] != "completed" or runs[0]["conclusion"] != "success":
-              raise SystemExit("The latest Tests workflow for this commit must succeed")
+          if (
+              not runs
+              or runs[0]["status"] != "completed"
+              or runs[0]["conclusion"] != "success"
+              or runs[0]["head_sha"] != target
+              or runs[0]["head_branch"] != "main"
+              or runs[0]["event"] != "push"
+          ):
+              raise SystemExit("The latest Tests workflow for this commit on main must succeed")
 
-          try:
-              existing = api(f"git/ref/tags/{tag}")
-          except HTTPError as error:
-              if error.code != 404:
-                  raise
-              created = api("git/refs", {"ref": f"refs/tags/{tag}", "sha": target})
-              if created["object"]["sha"] != target:
-                  raise SystemExit("The created tag does not match the requested commit")
-              result = "Created"
+          release = optional(f"releases/tags/{tag}")
+          if automatic and release is not None:
+              summary(f"Already published: {tag}. Existing release and tag left unchanged.")
           else:
-              if existing["object"]["type"] != "commit" or existing["object"]["sha"] != target:
+              existing = optional(f"git/ref/tags/{tag}")
+              if existing is not None and (
+                  existing["object"]["type"] != "commit"
+                  or existing["object"]["sha"] != target
+              ):
                   raise SystemExit("The tag already exists with a different target; refusing to move it")
-              result = "Already present"
 
-          print(f"{result}: {tag} -> {target}")
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              summary.write(f"{result}: `{tag}` at `{target}`. Tests passed.\n")
+              changelog = source("CHANGELOG.md")
+              notes = re.search(
+                  rf"^## {re.escape(version)}(?:[ \t][^\n]*)?\n(.*?)(?=^## |\Z)",
+                  changelog,
+                  re.M | re.S,
+              )
+              if notes is None or not notes.group(1).strip():
+                  raise SystemExit("A non-empty changelog section is required for this version")
+
+              if existing is None:
+                  created = api("git/refs", {"ref": f"refs/tags/{tag}", "sha": target})
+                  if created["object"]["sha"] != target:
+                      raise SystemExit("The created tag does not match the requested commit")
+              if release is None:
+                  release = api(
+                      "releases",
+                      {
+                          "tag_name": tag,
+                          "target_commitish": target,
+                          "name": tag,
+                          "body": notes.group(1).strip(),
+                          "draft": False,
+                          "prerelease": False,
+                          "make_latest": "true",
+                      },
+                  )
+              summary(f"Published: {tag} at {target}. {release['html_url']}")

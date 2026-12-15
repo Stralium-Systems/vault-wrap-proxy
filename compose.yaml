@@ -18,7 +18,7 @@ services:
 
   proxy:
     build: .
-    image: vault-wrap-proxy:1.0.0
+    image: vault-wrap-proxy:1.0.1
     depends_on:
       vault:
         condition: service_healthy

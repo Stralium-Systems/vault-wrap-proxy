@@ -48,8 +48,10 @@ The application image is built locally or in CI; this repository does not yet pu
 
 ## Release tags
 
-The **Create release tag** GitHub Actions workflow is manually triggered on `main`. Provide the requested tag, such as `v1.0.0`, and the full target commit SHA. The workflow checks that the commit belongs to `main`, that the tag matches the chart's `appVersion`, and that the latest push-triggered Tests workflow for the commit succeeded. Existing tags are never moved to another commit.
+The **Publish release** GitHub Actions workflow runs automatically after a successful push-triggered Tests workflow on `main`. It reads the chart's `appVersion`, requires a matching changelog section, and creates the tag and GitHub release only if that version has not been published. The application version must match the chart. Existing tags are never moved and existing releases are never overwritten.
 
-The application and Helm chart both start at `1.0.0` for this release. Their version numbers can evolve independently in future releases. Container images are built and published through your own registry workflow.
+For a manual retry, run **Publish release** on `main` and provide the requested tag, such as `v1.0.1`, and the full target commit SHA. The same main-history, version and successful-CI checks apply.
+
+The application and Helm chart are both at `1.0.1`. Keep the application version and chart's `appVersion` aligned; the chart's own version may evolve independently. Container images are built and published through your own registry workflow.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md), the [validation scope](validation.md) and the [changelog](../CHANGELOG.md).

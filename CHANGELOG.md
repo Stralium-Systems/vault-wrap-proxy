@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 — 2026-12-15
 
 - Preserve JSON data when switching input modes; conversions that would change keys or value types are refused.
 - Display nested objects, lists and nulls faithfully in revealed fields.

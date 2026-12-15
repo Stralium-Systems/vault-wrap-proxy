@@ -83,7 +83,7 @@ jobs:
       - name: Render tag and digest image references
         run: |
           helm template vault-wrap-proxy helm/vault-wrap-proxy > "$RUNNER_TEMP/chart.yaml"
-          grep -F 'image: "vault-wrap-proxy:1.0.0"' "$RUNNER_TEMP/chart.yaml"
+          grep -F 'image: "vault-wrap-proxy:1.0.1"' "$RUNNER_TEMP/chart.yaml"
           helm template vault-wrap-proxy helm/vault-wrap-proxy \
             --set image.digest=sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
             > "$RUNNER_TEMP/chart-digest.yaml"
@@ -144,7 +144,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.76.2
-          image-ref: vault-wrap-proxy:1.0.0
+          image-ref: vault-wrap-proxy:1.0.1
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true

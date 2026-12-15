@@ -10,3 +10,5 @@ mypy==2.4.1
 pip-audit==2.10.1
 # Security floor for pip-audit's transitive dependency; exact version is locked.
 filelock>=4.3.0
+# Parse the release workflow in its API-isolated regression tests.
+pyyaml==6.0.3

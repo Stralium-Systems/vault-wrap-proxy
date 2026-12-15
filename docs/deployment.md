@@ -37,13 +37,13 @@ cd ..
 Build the application image and push it to your own registry. Replace `YOUR_REGISTRY` and `vault.example.com` with your deployment values before running these commands:
 
 ```bash
-docker build -t YOUR_REGISTRY/vault-wrap-proxy:1.0.0 .
-docker push YOUR_REGISTRY/vault-wrap-proxy:1.0.0
+docker build -t YOUR_REGISTRY/vault-wrap-proxy:1.0.1 .
+docker push YOUR_REGISTRY/vault-wrap-proxy:1.0.1
 
 helm upgrade --install vault-wrap-proxy ./helm/vault-wrap-proxy \
   --namespace vault-wrap-proxy --create-namespace \
   --set image.repository=YOUR_REGISTRY/vault-wrap-proxy \
-  --set image.tag=1.0.0 \
+  --set image.tag=1.0.1 \
   --set vault.address=https://vault.example.com:8200 \
   --set vault.role=vault-wrap-proxy \
   --set vault.authMount=kubernetes
@@ -99,7 +99,7 @@ docker build \
   --build-arg HTTPS_PROXY="${HTTPS_PROXY:-${https_proxy:-}}" \
   --build-arg NO_PROXY="${NO_PROXY:-${no_proxy:-}}" \
   --secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt \
-  --tag vault-wrap-proxy:1.0.0 .
+  --tag vault-wrap-proxy:1.0.1 .
 
 docker compose up --detach --wait --no-build
 python3 scripts/smoke_test.py

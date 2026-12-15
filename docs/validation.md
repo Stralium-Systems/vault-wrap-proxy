@@ -4,7 +4,7 @@
 
 | Component | Version |
 | --- | --- |
-| Application | 1.0.0 |
+| Application | 1.0.1 |
 | Python / Docker base | 3.15.2 / slim Trixie, pinned digest |
 | Vault integration / Compose image | 2.2.2, pinned digest |
 | Node.js / jsdom | 26.13.1 LTS / 31.0.1 |
