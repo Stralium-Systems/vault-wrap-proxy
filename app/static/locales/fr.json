@@ -43,6 +43,7 @@
   "reveal_success": "✅ Informations révélées avec succès !",
   "code_consumed": "⚠️ Ce code a été consommé et ne pourra pas être utilisé à nouveau.",
   "invalid_json": "❌ Format JSON invalide. Vérifiez la syntaxe.",
+  "json_fields_unavailable": "Conservez le mode JSON pour ce contenu : le convertir en champs texte modifierait ses clés ou ses valeurs.",
   "empty_fields": "❌ Veuillez remplir au moins un champ.",
   "wrap_success": "✅ Code secret généré avec succès !",
   "your_code": "📋 Votre code secret :",

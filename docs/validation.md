@@ -34,6 +34,9 @@ No production Vault, live Kubernetes cluster, or external infrastructure is modi
 - English is selected by default; French and Spanish work through runtime and Helm configuration.
 - Translation catalogs contain the same keys and interpolation fields; text cannot inject executable markup.
 - Localized dates, durations and dynamic messages preserve the original secret content.
+- Switching JSON to text fields refuses lossy conversions and malformed JSON; empty fields cannot restore a previous JSON payload.
+- Revealed nested objects, lists and nulls remain readable without executing markup.
+- Concurrent clicks send one unwrap request; failures release the browser guard without an automatic retry.
 - CI runs real HTTP sharing against the image in all three languages.
 
 

@@ -76,4 +76,4 @@ Hosted instances need HTTPS and controlled access. The application has no built-
 
 [Contributing](CONTRIBUTING.md) · [Apache License 2.0](LICENSE)
 
-A project by **Stralium Systems** · [stralium-system.fr](https://stralium-system.fr) · [Source code on GitHub](https://github.com/Stralium-Systems/vault-wrap-proxy)
+A project by **Stralium Systems** · [stralium-systems.fr](https://stralium-systems.fr) · [Source code on GitHub](https://github.com/Stralium-Systems/vault-wrap-proxy)

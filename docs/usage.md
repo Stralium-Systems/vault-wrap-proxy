@@ -31,6 +31,8 @@ Example JSON for a demonstration:
 
 Use **Check** if you want to check a code before sending it. Opening it with **Reveal** consumes it, including when the sender opens it themselves.
 
+Fields hold text values. Keep JSON mode for nested objects, lists, numbers, booleans, nulls or keys with leading/trailing whitespace. The interface refuses a conversion that would alter the data, and keeps malformed JSON visible for correction.
+
 ## Receive a secret
 
 1. Open the same application's URL and select **Reveal**.
