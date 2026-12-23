@@ -3,12 +3,12 @@
 -c requirements.txt
 pytest==9.2.0
 pytest-asyncio==1.5.0
-httpx2==2.16.2
-black==26.10.1
-ruff==0.17.5
-mypy==2.4.1
+httpx2==2.18.1
+black==26.12.0
+ruff==0.17.8
+mypy==2.5.0
 pip-audit==2.10.1
 # Security floor for pip-audit's transitive dependency; exact version is locked.
-filelock>=4.3.0
+filelock>=4.7.0
 # Parse the release workflow in its API-isolated regression tests.
-pyyaml==6.0.3
+pyyaml==6.0.5
